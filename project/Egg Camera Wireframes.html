@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Egg Camera — iPad UI Wireframes</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Noto+Sans+JP:wght@300;400;500;700&family=Cormorant+Garamond:ital,wght@0,300;1,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/colors_and_type.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #18181A; font-family: 'Noto Sans JP', sans-serif; }
+
+/* ─── iPad shell ─── */
+.ipad {
+  width: 768px; height: 1024px;
+  background: #fff;
+  border: 2.5px solid #E0E0E0;
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.22);
+}
+.ipad-status {
+  height: 34px; flex-shrink: 0;
+  background: #FAFAFA;
+  border-bottom: 1px solid #EBEBEB;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px;
+}
+.ipad-status span {
+  font-family: 'Caveat', cursive;
+  font-size: 13px; color: #999;
+}
+.ipad-body {
+  flex: 1; display: flex; flex-direction: column;
+  overflow: hidden; position: relative;
+}
+
+/* ─── Step bar ─── */
+.step-bar {
+  display: flex; gap: 4px;
+  padding: 14px 40px 0; flex-shrink: 0;
+}
+.step-seg {
+  flex: 1; height: 3px; border-radius: 2px;
+  background: #E8E8E8;
+}
+.step-seg.done { background: var(--color-brand-400); }
+.step-seg.active { background: var(--color-brand-500); }
+
+/* ─── Wireframe primitives ─── */
+.ph-box {
+  border: 2px dashed #D0D0D0;
+  border-radius: 10px;
+  background: #F8F8F8;
+  display: flex; align-items: center; justify-content: center;
+  color: #BBBBBB;
+  font-family: 'Caveat', cursive;
+  font-size: 14px;
+}
+.photo-ph {
+  border: 2px solid var(--color-brand-200);
+  border-radius: 10px;
+  background: var(--color-brand-50);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--color-brand-300);
+  font-family: 'Caveat', cursive;
+  font-size: 13px;
+  position: relative;
+  overflow: hidden;
+}
+.photo-ph::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    45deg, transparent, transparent 14px,
+    rgba(90,140,194,0.07) 14px, rgba(90,140,194,0.07) 15px
+  );
+}
+
+/* ─── Buttons ─── */
+.btn {
+  border: none; cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px;
+}
+.btn-cta {
+  background: var(--color-brand-500);
+  color: #fff;
+  border-radius: 14px;
+  font-size: 22px; font-weight: 500;
+  letter-spacing: 0.06em;
+  width: 100%; height: 80px;
+}
+.btn-sub {
+  background: transparent;
+  color: var(--color-ink-500);
+  border: 1.5px solid #D8D8D8;
+  border-radius: 10px;
+  font-size: 16px;
+  width: 100%; height: 56px;
+}
+
+/* ─── Input field ─── */
+.input-field {
+  border: 2px solid #E0E0E0;
+  border-radius: 12px;
+  height: 72px;
+  padding: 0 24px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 20px; font-weight: 300;
+  color: var(--color-ink-900);
+  background: #fff;
+  display: flex; align-items: center;
+}
+.input-field.focused {
+  border-color: var(--color-brand-400);
+  background: var(--color-brand-50);
+}
+
+/* ─── Sketch annotation ─── */
+.ann {
+  font-family: 'Caveat', cursive;
+  font-size: 13px; color: #B54040;
+  position: absolute;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ─── Baby top-down SVG ─── */
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+
+const { useState } = React;
+
+/* ══════════════════════════════════════════
+   Shared primitives
+══════════════════════════════════════════ */
+
+function IPad({ step, totalSteps = 9, children, style }) {
+  return (
+    <div className="ipad" style={style}>
+      <div className="ipad-status">
+        <span>9:41</span>
+        <span style={{ color: 'var(--color-brand-500)', fontWeight: 600 }}>Egg Camera</span>
+        <span>WiFi</span>
+      </div>
+      {step != null &&
+      <div className="step-bar">
+          {Array.from({ length: totalSteps }, (_, i) =>
+        <div key={i} className={
+        `step-seg${i + 1 < step ? ' done' : i + 1 === step ? ' active' : ''}`
+        }></div>
+        )}
+        </div>
+      }
+      <div className="ipad-body">{children}</div>
+    </div>);
+
+}
+
+/* Baby top-down silhouette */
+function Baby({ size = 160, opacity = 0.18 }) {
+  const s = size / 180;
+  return (
+    <svg width={180 * s} height={180 * s} viewBox="0 0 180 180"
+    fill="none" style={{ opacity, position: 'relative', zIndex: 1 }}>
+      <circle cx="90" cy="46" r="34"
+      fill="var(--color-brand-200)" stroke="var(--color-brand-300)" strokeWidth="2" />
+      <ellipse cx="90" cy="112" rx="44" ry="52"
+      fill="var(--color-brand-200)" stroke="var(--color-brand-300)" strokeWidth="2" />
+      <ellipse cx="42" cy="112" rx="14" ry="26"
+      fill="var(--color-brand-200)" stroke="var(--color-brand-300)" strokeWidth="1.5"
+      transform="rotate(-14 42 112)" />
+      <ellipse cx="138" cy="112" rx="14" ry="26"
+      fill="var(--color-brand-200)" stroke="var(--color-brand-300)" strokeWidth="1.5"
+      transform="rotate(14 138 112)" />
+      <ellipse cx="74" cy="165" rx="10" ry="14"
+      fill="var(--color-brand-200)" stroke="var(--color-brand-300)" strokeWidth="1.5" />
+      <ellipse cx="106" cy="165" rx="10" ry="14"
+      fill="var(--color-brand-200)" stroke="var(--color-brand-300)" strokeWidth="1.5" />
+      <circle cx="80" cy="44" r="3.5" fill="var(--color-brand-400)" />
+      <circle cx="100" cy="44" r="3.5" fill="var(--color-brand-400)" />
+      <path d="M82 56 Q90 63 98 56"
+      stroke="var(--color-brand-400)" strokeWidth="2" strokeLinecap="round" fill="none" />
+    </svg>);
+
+}
+
+/* Photo placeholder with top-down baby */
+function PhotoCell({ label, selected, checked, style }) {
+  return (
+    <div className="photo-ph" style={{
+      borderWidth: selected ? 3 : 2,
+      borderColor: selected ? 'var(--color-brand-500)' : 'var(--color-brand-200)',
+      boxShadow: selected ? '0 0 0 4px var(--color-brand-100)' : 'none',
+      ...style
+    }}>
+      <Baby size={80} opacity={0.22} />
+      {label &&
+      <span style={{
+        position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)',
+        fontFamily: 'Caveat, cursive', fontSize: 13,
+        color: 'var(--color-brand-400)', whiteSpace: 'nowrap', zIndex: 2
+      }}>{label}</span>
+      }
+      {checked &&
+      <div style={{
+        position: 'absolute', top: 8, right: 8, zIndex: 3,
+        width: 28, height: 28, borderRadius: '50%',
+        background: 'var(--color-brand-500)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        color: '#fff', fontSize: 14, fontWeight: 700
+      }}>✓</div>
+      }
+    </div>);
+
+}
+
+/* Section heading inside a screen */
+function Heading({ main, sub }) {
+  return (
+    <div style={{ padding: '28px 48px 0', flexShrink: 0 }}>
+      <div style={{
+        fontFamily: 'Noto Sans JP', fontWeight: 300, fontSize: 28,
+        color: 'var(--color-ink-900)', lineHeight: 1.35
+      }}>{main}</div>
+      {sub && <div style={{
+        fontFamily: 'Noto Sans JP', fontSize: 15,
+        color: 'var(--color-ink-500)', marginTop: 8, lineHeight: 1.6
+      }}>{sub}</div>}
+    </div>);
+
+}
+
+/* Bottom action area */
+function BottomActions({ children }) {
+  return (
+    <div style={{
+      padding: '0 48px 40px', flexShrink: 0,
+      display: 'flex', flexDirection: 'column', gap: 12
+    }}>{children}</div>);
+
+}
+
+/* Keyboard placeholder */
+function KeyboardPH() {
+  return (
+    <div className="ph-box" style={{ height: 320, flexShrink: 0, borderRadius: 0, borderLeft: 'none', borderRight: 'none', borderBottom: 'none', borderTop: '1px solid #E8E8E8', background: '#F3F3F3' }}>
+      <span style={{ fontSize: 16 }}>日本語キーボード</span>
+    </div>);
+
+}
+
+
+/* ══════════════════════════════════════════
+   1. Start — スタート
+══════════════════════════════════════════ */
+function ScreenStart() {
+  return (
+    <IPad>
+      <div style={{
+        flex: 1, display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'space-between',
+        padding: '64px 64px 72px'
+      }}>
+        {/* Logo / wordmark */}
+        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+          <div style={{
+            fontFamily: 'Cormorant Garamond, serif', fontWeight: 300,
+            fontSize: 12, letterSpacing: '0.3em', color: '#AAAAAA',
+            textTransform: 'uppercase'
+          }}>familiar</div>
+          <div style={{
+            fontFamily: 'Noto Sans JP', fontWeight: 300, fontSize: 44,
+            color: 'var(--color-ink-900)', letterSpacing: '0.04em'
+          }}>Egg Camera</div>
+          <div style={{
+            fontFamily: 'Noto Sans JP', fontSize: 15,
+            color: 'var(--color-ink-300)', letterSpacing: '0.08em'
+          }}>赤ちゃんの記念写真を撮りましょう</div>
+        </div>
+
+        {/* Baby illustration (top-down) */}
+        <div style={{
+          width: 300, height: 300, borderRadius: '50%',
+          background: 'var(--color-brand-50)',
+          border: '2px solid var(--color-brand-100)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          position: 'relative', overflow: 'hidden'
+        }}>
+          <div style={{
+            position: 'absolute', inset: 0,
+            background: 'repeating-linear-gradient(45deg,transparent,transparent 18px,rgba(90,140,194,0.05) 18px,rgba(90,140,194,0.05) 19px)'
+          }}></div>
+          <Baby size={200} opacity={0.45} />
+        </div>
+
+        {/* CTA */}
+        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
+          <button className="btn btn-cta">はじめる</button>
+          <span style={{ fontFamily: 'Caveat, cursive', fontSize: 14, color: '#BBB' }}>
+            タップするとスタートします
+          </span>
+        </div>
+      </div>
+    </IPad>);
+
+}
+
+
+/* ══════════════════════════════════════════
+   2. Nickname — ニックネーム入力
+══════════════════════════════════════════ */
+function ScreenNickname() {
+  return (
+    <IPad step={1}>
+      <Heading
+        main={<>赤ちゃんのニックネームを<br />入力してください</>}
+        sub="写真に名前を入れることができます（任意）" />
+      
+      <div style={{ flex: 1, padding: '32px 48px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="input-field focused">
+          <span style={{ color: 'var(--color-ink-900)', fontWeight: 400 }}>ゆうちゃん</span>
+          <span style={{ marginLeft: 2, borderRight: '2px solid var(--color-brand-500)', height: 28 }}></span>
+        </div>
+        <span style={{ fontFamily: 'Noto Sans JP', fontSize: 13, color: 'var(--color-ink-300)', paddingLeft: 4 }}>
+          ※ 入力しなくても続けられます
+        </span>
+      </div>
+      <BottomActions>
+        <button className="btn btn-cta">次へ</button>
+        <button className="btn btn-sub">スキップ</button>
+      </BottomActions>
+      <KeyboardPH />
+    </IPad>);
+
+}
+
+
+/* ══════════════════════════════════════════
+   3. Birthday — 生年月日入力
+══════════════════════════════════════════ */
+function ScreenBirthday() {
+  return (
+    <IPad step={2}>
+      <Heading
+        main="生年月日を選んでください"
+        sub="月齢の計算に使います" />
+      
+      <div style={{ flex: 1, padding: '32px 48px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+        {/* Date picker placeholder */}
+        <div className="ph-box" style={{ height: 280, borderRadius: 16, flexDirection: 'column', gap: 12 }}>
+          <span style={{ fontSize: 18 }}>日付ピッカー</span>
+          <span style={{ fontSize: 14, color: '#CCC' }}>ドラム式 / 年・月・日</span>
+        </div>
+        <div style={{
+          background: 'var(--color-brand-50)', border: '1px solid var(--color-brand-100)',
+          borderRadius: 12, padding: '14px 24px',
+          fontFamily: 'Noto Sans JP', fontSize: 15, color: 'var(--color-brand-500)'
+        }}>
+          2024年 8月 12日（生後 8ヶ月）
+        </div>
+      </div>
+      <BottomActions>
+        <button className="btn btn-cta">次へ</button>
+        <button className="btn btn-sub">スキップ</button>
+      </BottomActions>
+    </IPad>);
+
+}
+
+
+/* ══════════════════════════════════════════
+   4. Frame Selection — フレーム選択
+══════════════════════════════════════════ */
+function FrameCard({ label, active }) {
+  return (
+    <div style={{
+      flexShrink: 0, width: 180, height: 220,
+      border: `2.5px solid ${active ? 'var(--color-brand-500)' : '#E0E0E0'}`,
+      borderRadius: 14, overflow: 'hidden',
+      background: active ? 'var(--color-brand-50)' : '#fff',
+      display: 'flex', flexDirection: 'column',
+      boxShadow: active ? '0 0 0 4px var(--color-brand-100)' : 'none',
+      position: 'relative'
+    }}>
+      {/* Overlay preview */}
+      <div style={{
+        flex: 1, background: 'var(--color-brand-50)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        position: 'relative', overflow: 'hidden'
+      }}>
+        <Baby size={90} opacity={0.3} />
+        {/* Overlay decoration ring */}
+        <div style={{
+          position: 'absolute', inset: 8,
+          border: '3px solid var(--color-brand-200)',
+          borderRadius: 8, opacity: 0.6
+        }}></div>
+      </div>
+      <div style={{
+        height: 40, borderTop: '1px solid #F0F0F0',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontFamily: 'Noto Sans JP', fontSize: 13,
+        color: active ? 'var(--color-brand-500)' : 'var(--color-ink-500)',
+        fontWeight: active ? 500 : 400
+      }}>{label}</div>
+      {active &&
+      <div style={{
+        position: 'absolute', top: 8, right: 8,
+        width: 24, height: 24, borderRadius: '50%',
+        background: 'var(--color-brand-500)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        color: '#fff', fontSize: 12, fontWeight: 700
+      }}>✓</div>
+      }
+    </div>);
+
+}
+
+function ScreenFrameSelection() {
+  const frames = [
+    { label: '春のお花', active: true },
+    { label: 'シンプル', active: false },
+    { label: '星空', active: false },
+    { label: 'にじいろ', active: false },
+    { label: 'おやすみ', active: false },
+  ];
+  return (
+    <IPad step={3}>
+      <Heading
+        main="フレームを選んでください"
+        sub="写真に重ねるグラフィックを選びます" />
+
+      {/* Large preview */}
+      <div style={{
+        flex: 1, margin: '20px 48px 0',
+        border: '2.5px solid var(--color-brand-500)',
+        borderRadius: 16, overflow: 'hidden',
+        background: 'var(--color-brand-50)',
+        display: 'flex', flexDirection: 'column',
+        position: 'relative'
+      }}>
+        {/* Preview image area */}
+        <div style={{
+          flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          position: 'relative'
+        }}>
+          <Baby size={220} opacity={0.38} />
+          {/* Frame overlay decoration */}
+          <div style={{
+            position: 'absolute', inset: 16,
+            border: '3px solid var(--color-brand-300)',
+            borderRadius: 10, pointerEvents: 'none'
+          }}></div>
+          {[{top:20,left:20},{top:20,right:20},{bottom:20,left:20},{bottom:20,right:20}].map((pos,i)=>(
+            <div key={i} style={{
+              position:'absolute', ...pos,
+              width:36, height:36,
+              border:'2px dashed var(--color-brand-300)',
+              borderRadius:6, background:'rgba(255,255,255,0.6)',
+              display:'flex',alignItems:'center',justifyContent:'center',
+              fontSize:16, opacity:0.7
+            }}>❋</div>
+          ))}
+        </div>
+        {/* Selected label */}
+        <div style={{
+          height: 48, borderTop: '1px solid var(--color-brand-200)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+          fontFamily: 'Noto Sans JP', fontSize: 17, color: 'var(--color-brand-500)', fontWeight: 500
+        }}>
+          <span>✓</span>
+          <span>春のお花</span>
+        </div>
+      </div>
+
+      {/* Thumbnail row */}
+      <div style={{
+        flexShrink: 0, padding: '16px 48px 0',
+        display: 'flex', gap: 12, overflowX: 'auto',
+        scrollSnapType: 'x mandatory'
+      }}>
+        {frames.map((f, i) => (
+          <div key={f.label} style={{
+            flexShrink: 0, width: 100, height: 100,
+            border: `2.5px solid ${f.active ? 'var(--color-brand-500)' : 'var(--color-gray-200)'}`,
+            borderRadius: 12,
+            background: f.active ? 'var(--color-brand-50)' : '#fff',
+            display: 'flex', flexDirection: 'column',
+            scrollSnapAlign: 'start', cursor: 'pointer',
+            position: 'relative', overflow: 'hidden'
+          }}>
+            <div style={{
+              flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: f.active ? 'var(--color-brand-50)' : 'var(--color-gray-50)'
+            }}>
+              <Baby size={48} opacity={f.active ? 0.45 : 0.2} />
+            </div>
+            <div style={{
+              height: 26, borderTop: `1px solid ${f.active ? 'var(--color-brand-200)' : '#f0f0f0'}`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontFamily: 'Noto Sans JP', fontSize: 11,
+              color: f.active ? 'var(--color-brand-500)' : 'var(--color-ink-400)',
+              fontWeight: f.active ? 500 : 400
+            }}>{f.label}</div>
+            {f.active && (
+              <div style={{
+                position:'absolute', top:5, right:5,
+                width:18, height:18, borderRadius:'50%',
+                background:'var(--color-brand-500)',
+                display:'flex', alignItems:'center', justifyContent:'center',
+                color:'#fff', fontSize:10, fontWeight:700
+              }}>✓</div>
+            )}
+          </div>
+        ))}
+        {/* Scroll hint */}
+        <div style={{
+          flexShrink:0, width:40,
+          display:'flex', alignItems:'center', justifyContent:'center',
+          color:'var(--color-ink-300)', fontSize:18
+        }}>›</div>
+      </div>
+
+      <BottomActions>
+        <button className="btn btn-cta">このフレームで撮影する</button>
+      </BottomActions>
+    </IPad>
+  );
+}
+
+
+/* ══════════════════════════════════════════
+   5. Capture — 撮影中（バースト 3/6）
+══════════════════════════════════════════ */
+function ScreenCapture() {
+  const current = 3;
+  return (
+    <IPad step={4}>
+      <div style={{
+        flex: 1, display: 'flex', flexDirection: 'column',
+        padding: '24px 48px 40px', gap: 18, position: 'relative'
+      }}>
+        {/* Header */}
+        <div>
+          <div style={{ fontFamily: 'Noto Sans JP', fontWeight: 300, fontSize: 26, color: 'var(--color-ink-900)' }}>
+            自動撮影中です
+          </div>
+          <div style={{ fontFamily: 'Noto Sans JP', fontSize: 15, color: 'var(--color-ink-400)', marginTop: 6 }}>
+            赤ちゃんを見ていてください — 6枚自動で撮影します
+          </div>
+        </div>
+
+        {/* Large counter */}
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexShrink: 0 }}>
+          <span style={{
+            fontFamily: 'Noto Sans JP', fontWeight: 300, fontSize: 72,
+            color: 'var(--color-brand-500)', lineHeight: 1
+          }}>{current}</span>
+          <span style={{ fontFamily: 'Noto Sans JP', fontSize: 22, color: 'var(--color-ink-300)' }}>
+            / 6 枚
+          </span>
+        </div>
+
+        {/* Progress pips */}
+        <div style={{ display: 'flex', gap: 10, flexShrink: 0 }}>
+          {[1, 2, 3, 4, 5, 6].map((n) =>
+          <div key={n} style={{
+            width: 40, height: 40, borderRadius: '50%',
+            background: n < current ? 'var(--color-brand-400)' : n === current ? 'var(--color-brand-500)' : '#E8E8E8',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            color: n <= current ? '#fff' : '#CCC',
+            fontFamily: 'Noto Sans JP', fontSize: 14, fontWeight: 500
+          }}>{n < current ? '✓' : n}</div>
+          )}
+        </div>
+
+        {/* Camera live view */}
+        <div className="photo-ph" style={{ flex: 1, borderRadius: 16 }}>
+          <Baby size={240} opacity={0.3} />
+          {/* Flash ring indicator */}
+          <div style={{
+            position: 'absolute', inset: 0,
+            border: '4px solid var(--color-brand-300)',
+            borderRadius: 14, opacity: 0.7,
+            animation: 'none'
+          }}></div>
+          <span style={{
+            position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)',
+            fontFamily: 'Caveat, cursive', fontSize: 14,
+            color: 'var(--color-brand-400)', whiteSpace: 'nowrap', zIndex: 2
+          }}>真上からのカメラ映像</span>
+          {/* Shutter flash circle */}
+          <div style={{
+            position: 'absolute', top: 16, right: 16,
+            width: 52, height: 52, borderRadius: '50%',
+            background: 'rgba(90,140,194,0.9)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            zIndex: 2
+          }}>
+            <span style={{ fontFamily: 'Noto Sans JP', fontWeight: 300, fontSize: 22, color: '#fff' }}>
+              {current}
+            </span>
+          </div>
+        </div>
+
+        <span className="ann" style={{ bottom: 44, right: 0 }}>
+          自動進行 — ユーザー操作なし
+        </span>
+      </div>
+    </IPad>);
+
+}
+
+
+/* ══════════════════════════════════════════
+   6. Photo Selection — 写真選択
+══════════════════════════════════════════ */
+function ScreenPhotoSelection() {
+  return (
+    <IPad step={5}>
+      <Heading
+        main="お気に入りの1枚を選んでください"
+        sub="6枚の中から1枚だけ選びます" />
+      
+      {/* 2×3 grid */}
+      <div style={{
+        flex: 1, padding: '20px 48px',
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gridTemplateRows: 'repeat(3, 1fr)',
+        gap: 16,
+        overflow: 'hidden'
+      }}>
+        {[1, 2, 3, 4, 5, 6].map((n) =>
+        <PhotoCell
+          key={n}
+          label={`撮影 ${n}`}
+          selected={n === 2}
+          checked={n === 2} />
+
+        )}
+      </div>
+      <BottomActions>
+        <button className="btn btn-cta">この写真に決める</button>
+      </BottomActions>
+    </IPad>);
+
+}
+
+
+/* ══════════════════════════════════════════
+   7. Final Preview — 最終プレビュー（写真＋オーバーレイ合成）
+══════════════════════════════════════════ */
+function ScreenFinalPreview() {
+  return (
+    <IPad step={6}>
+      <Heading
+        main="完成イメージです"
+        sub="写真とフレームの合成プレビュー" />
+      
+      <div style={{ flex: 1, padding: '20px 48px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {/* Composited preview */}
+        <div style={{
+          flex: 1, position: 'relative', borderRadius: 16, overflow: 'hidden',
+          border: '2px solid var(--color-brand-200)'
+        }}>
+          {/* Photo layer */}
+          <div style={{
+            position: 'absolute', inset: 0,
+            background: 'var(--color-brand-50)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center'
+          }}>
+            <Baby size={260} opacity={0.35} />
+          </div>
+
+          {/* Overlay frame layer */}
+          <div style={{
+            position: 'absolute', inset: 0,
+            border: '18px solid transparent',
+            borderImage: 'none',
+            pointerEvents: 'none'
+          }}>
+            {/* Corner flower decorations (placeholder) */}
+            {[
+            { top: 12, left: 12 },
+            { top: 12, right: 12 },
+            { bottom: 12, left: 12 },
+            { bottom: 12, right: 12 }].
+            map((pos, i) =>
+            <div key={i} style={{
+              position: 'absolute', ...pos,
+              width: 48, height: 48,
+              border: '2px dashed var(--color-brand-300)',
+              borderRadius: 8,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'rgba(255,255,255,0.7)'
+            }}>
+                <span style={{ fontSize: 20, opacity: 0.5 }}>❋</span>
+              </div>
+            )}
+            {/* Top label overlay */}
+            <div style={{
+              position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)',
+              background: 'rgba(255,255,255,0.85)',
+              borderRadius: 99, padding: '4px 20px',
+              fontFamily: 'Noto Sans JP', fontSize: 13, color: 'var(--color-brand-500)',
+              border: '1px solid var(--color-brand-200)'
+            }}>
+              ゆうちゃん — 生後 8ヶ月
+            </div>
+          </div>
+
+          {/* Label */}
+          <span className="ann" style={{ bottom: 8, left: 12 }}>写真＋フレームの合成</span>
+        </div>
+
+        {/* Frame name */}
+        <div style={{
+          fontFamily: 'Noto Sans JP', fontSize: 14, color: 'var(--color-ink-500)',
+          textAlign: 'center'
+        }}>選択中のフレーム：春のお花</div>
+      </div>
+      <BottomActions>
+        <button className="btn btn-cta">この写真を保存する</button>
+        <button className="btn btn-sub">フレームを変える</button>
+      </BottomActions>
+    </IPad>);
+
+}
+
+
+/* ══════════════════════════════════════════
+   8. Upload — アップロード中
+══════════════════════════════════════════ */
+function ScreenUpload() {
+  return (
+    <IPad step={7}>
+      <div style={{
+        flex: 1, display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+        padding: '64px 80px', gap: 40
+      }}>
+        {/* Spinner placeholder */}
+        <div className="ph-box" style={{
+          width: 120, height: 120, borderRadius: '50%',
+          border: `4px solid var(--color-brand-200)`,
+          borderTopColor: 'var(--color-brand-500)',
+          fontSize: 0
+        }}></div>
+
+        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{
+            fontFamily: 'Noto Sans JP', fontWeight: 300, fontSize: 26,
+            color: 'var(--color-ink-900)'
+          }}>写真を保存しています</div>
+          <div style={{
+            fontFamily: 'Noto Sans JP', fontSize: 15, color: 'var(--color-ink-400)'
+          }}>しばらくお待ちください…</div>
+        </div>
+
+        {/* Progress bar */}
+        <div style={{ width: '100%', height: 6, background: '#E8E8E8', borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ width: '65%', height: '100%', background: 'var(--color-brand-400)', borderRadius: 3 }}></div>
+        </div>
+
+        <span className="ann" style={{ bottom: 40, left: '50%', transform: 'translateX(-50%)' }}>
+          自動遷移 — ユーザー操作なし
+        </span>
+      </div>
+    </IPad>);
+
+}
+
+
+/* ══════════════════════════════════════════
+   9. QR — QRコード表示
+══════════════════════════════════════════ */
+function QRCode({ size = 200 }) {
+  const cells = [
+  [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1],
+  [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1],
+  [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1],
+  [1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1, 0, 1],
+  [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1],
+  [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+  [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1],
+  [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+  [1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1],
+  [0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0],
+  [1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1],
+  [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0],
+  [1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1],
+  [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+  [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1],
+  [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1],
+  [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1]];
+
+  const n = cells.length;
+  const cell = size / n;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <rect width={size} height={size} fill="white" />
+      {cells.flatMap((row, y) =>
+      row.map((v, x) =>
+      v ? <rect key={`${x}-${y}`} x={x * cell} y={y * cell} width={cell} height={cell} fill="#2A2A2A" /> : null
+      )
+      )}
+    </svg>);
+
+}
+
+function ScreenQR() {
+  return (
+    <IPad step={8}>
+      <div style={{
+        flex: 1, display: 'flex', flexDirection: 'column',
+        padding: '32px 48px 48px', gap: 24
+      }}>
+        <div>
+          <div style={{
+            fontFamily: 'Noto Sans JP', fontWeight: 300, fontSize: 28,
+            color: 'var(--color-ink-900)'
+          }}>写真の準備ができました</div>
+          <div style={{
+            fontFamily: 'Noto Sans JP', fontSize: 15, color: 'var(--color-ink-500)', marginTop: 6
+          }}>QRコードをスキャンして受け取ってください</div>
+        </div>
+
+        <div style={{
+          flex: 1, display: 'flex', gap: 40, alignItems: 'center'
+        }}>
+          {/* QR */}
+          <div style={{
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16
+          }}>
+            <div style={{
+              padding: 16, background: '#fff',
+              border: '2px solid var(--color-gray-200)', borderRadius: 16,
+              boxShadow: '0 2px 16px rgba(0,0,0,0.08)'
+            }}>
+              <QRCode size={220} />
+            </div>
+            <div style={{
+              fontFamily: 'Noto Sans JP', fontSize: 13,
+              color: 'var(--color-ink-400)', textAlign: 'center'
+            }}>iPhoneのカメラでスキャン</div>
+          </div>
+
+          {/* Instructions */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {[
+            { n: '1', text: 'スマホのカメラを開く' },
+            { n: '2', text: 'QRコードをかざす' },
+            { n: '3', text: 'リンクから写真をダウンロード' }].
+            map((s) =>
+            <div key={s.n} style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+                <div style={{
+                width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
+                background: 'var(--color-brand-500)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: '#fff', fontFamily: 'Noto Sans JP', fontWeight: 500, fontSize: 16
+              }}>{s.n}</div>
+                <div style={{
+                fontFamily: 'Noto Sans JP', fontSize: 18, fontWeight: 400,
+                color: 'var(--color-ink-900)', paddingTop: 6, lineHeight: 1.5
+              }}>{s.text}</div>
+              </div>
+            )}
+
+            {/* Expiry timer */}
+            <div style={{
+              marginTop: 4, padding: '14px 20px',
+              background: 'var(--color-brand-50)',
+              border: '1px solid var(--color-brand-200)',
+              borderRadius: 12
+            }}>
+              <div style={{ fontFamily: 'Noto Sans JP', fontSize: 12, color: 'var(--color-ink-400)', marginBottom: 4 }}>
+                有効期限
+              </div>
+              <div style={{
+                fontFamily: 'Noto Sans JP', fontWeight: 300, fontSize: 34,
+                color: 'var(--color-brand-500)'
+              }}>10:00</div>
+            </div>
+          </div>
+        </div>
+
+        <button className="btn btn-sub" style={{ flexShrink: 0 }}>もう一度撮影する</button>
+      </div>
+    </IPad>);
+
+}
+
+
+/* ══════════════════════════════════════════
+   10. End — 終了
+══════════════════════════════════════════ */
+function ScreenEnd() {
+  return (
+    <IPad step={9}>
+      <div style={{
+        flex: 1, display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+        padding: '64px 80px', gap: 48
+      }}>
+        {/* Check */}
+        <div style={{
+          width: 100, height: 100, borderRadius: '50%',
+          background: 'var(--color-brand-500)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          boxShadow: '0 4px 20px rgba(90,140,194,0.3)'
+        }}>
+          <span style={{ fontSize: 44, color: '#fff', fontWeight: 300 }}>✓</span>
+        </div>
+
+        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{
+            fontFamily: 'Noto Sans JP', fontWeight: 300, fontSize: 32,
+            color: 'var(--color-ink-900)'
+          }}>ありがとうございました</div>
+          <div style={{
+            fontFamily: 'Noto Sans JP', fontSize: 16, color: 'var(--color-ink-400)',
+            lineHeight: 1.8
+          }}>
+            写真はスマホに保存されています。<br />またのご来店をお待ちしております。
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, width: '100%' }}>
+          <button className="btn btn-cta">もう一度撮影する</button>
+          <button className="btn btn-sub">終了する</button>
+        </div>
+      </div>
+    </IPad>);
+
+}
+
+
+/* ══════════════════════════════════════════
+   Main App
+══════════════════════════════════════════ */
+function App() {
+  const screens = [
+  { id: 's00', label: '① スタート', comp: <ScreenStart /> },
+  { id: 's01', label: '② ニックネーム', comp: <ScreenNickname /> },
+  { id: 's02', label: '③ 生年月日', comp: <ScreenBirthday /> },
+  { id: 's03', label: '④ フレーム選択', comp: <ScreenFrameSelection /> },
+  { id: 's04', label: '⑤ 撮影中', comp: <ScreenCapture /> },
+  { id: 's05', label: '⑥ 写真選択', comp: <ScreenPhotoSelection /> },
+  { id: 's06', label: '⑦ 最終プレビュー', comp: <ScreenFinalPreview /> },
+  { id: 's07', label: '⑧ アップロード中', comp: <ScreenUpload /> },
+  { id: 's08', label: '⑨ QRコード', comp: <ScreenQR /> },
+  { id: 's09', label: '⑩ 終了', comp: <ScreenEnd /> }];
+
+
+  return (
+    <DesignCanvas>
+      <DCSection id="flow" title="Egg Camera — iPad UI フロー（全10画面）">
+        {screens.map((s) =>
+        <DCArtboard key={s.id} id={s.id} label={s.label} width={768} height={1024}>
+            {s.comp}
+          </DCArtboard>
+        )}
+      </DCSection>
+    </DesignCanvas>);
+
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
